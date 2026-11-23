@@ -1,0 +1,19 @@
+# Ambiente e dependências (se reconstrói com pip install)
+.venv/
+venv/
+
+# Sobra de execução do Python
+__pycache__/
+*.py[cod]
+
+# Dados baixados da API — reprocessáveis
+data/raw/*
+!data/raw/serie_1_20-04-2026_22-11-2026.json
+
+# Segredos e configuração local
+.env
+*.log
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
