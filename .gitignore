@@ -17,3 +17,9 @@ data/raw/*
 # Sistema operacional
 Thumbs.db
 .DS_Store
+
+# Banco local e arquivos do DB Browser (regeneráveis pelo pipeline / pessoais)
+phoenix.db
+phoenix.db.bak
+phoenix.db-journal
+phoenix.sqbpro

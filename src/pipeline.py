@@ -3,6 +3,9 @@ from series import SERIES
 from transform import transform_data
 import polars as pl
 import requests
+from pathlib import Path
+from database import import_data
+from database import execute_query
 
 def montar_tabela(data_ini, data_fim):
     partes = []
@@ -23,7 +26,23 @@ def montar_tabela(data_ini, data_fim):
 
     return pl.concat(partes, how="vertical")
 
+def sql():
+
+    pasta = Path(__file__).resolve().parent / "sql"
+    querys = [
+        pasta / "dim_serie.sql",
+        pasta / "dim_calendario.sql",
+        pasta / "fato_economic.sql",
+    ]
+
+    for item in querys:
+        execute_query(item)
+
+    print("ok")
+
 
 if __name__ == '__main__':
-    tabela = montar_tabela('20/04/2026', '22/11/2026')
+    tabela = montar_tabela('01/01/2015', '31/12/2019')
     print(tabela)
+    import_data(tabela)
+    sql()
