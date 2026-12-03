@@ -1,0 +1,111 @@
+-- Medidas DAX do modelo do BCB (Power BI)
+-- Fonte: BCB_FATO_ECONOMIC + BCB_DIM_SERIE + BCB_DIM_CALENDARIO
+-- Regra: codigo_serie e data_referencia CHEGAM COMO TEXTO via ODBC/SQLite.
+--       Por isso as comparacoes de serie usam "1" (aspas) e as datas usam
+--       a MESMA coluna da fato dos dois lados (ISO YYYY-MM-DD ordena igual data).
+--       Se converter data_referencia para Date no Power Query, as comparacoes
+--       continuam valendo; so pule a conversao em "Data Ultimo Dolar".
+
+-- Valor mais recente da serie 1 (Dolar comercial - venda).
+-- NAO e MAX(valor): maximo historico e 4,1949 em 24/09/2015;
+-- ultimo valor e 3,9048 em 31/12/2015.
+Ultimo Dólar =
+VAR UltimaData =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1"
+    )
+RETURN
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[valor] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] = UltimaData
+    )
+
+-- Data do ultimo valor, convertida para Date (necessaria para FORMAT).
+-- Se a coluna ja estiver como Date no modelo, devolva apenas o CALCULATE.
+Data Último Dólar =
+VAR d =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1"
+    )
+RETURN
+    DATE ( VALUE ( LEFT ( d, 4 ) ), VALUE ( MID ( d, 6, 2 ) ), VALUE ( RIGHT ( d, 2 ) ) )
+
+-- Ultimo dia util anterior que EXISTE na tabela (nao e "hoje - 1").
+-- Feriado/fim de semana nao tem cotacao, entao usar data-1 devolveria vazio.
+Dólar dia anterior =
+VAR UltimaData =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1"
+    )
+VAR PenultimaData =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] < UltimaData
+    )
+RETURN
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[valor] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] = PenultimaData
+    )
+
+-- Variacao percentual entre o ultimo valor e o dia util anterior.
+Variação 1 dia =
+VAR anterior = [Dólar dia anterior]
+RETURN
+    DIVIDE ( [Último Dólar] - anterior, anterior )
+
+-- Indicador de direcao para cor condicional no cartao da capa.
+-- 1 = dolar CAIU (real valorizou)   -> verde
+-- 2 = dolar SUBIU (real desvalorizou) -> vermelho
+-- 0 = estavel ou sem dia anterior
+-- Versao original usava "UltimaData - 1": quebra em texto e cai em dia sem dado.
+Variacao Dolar =
+VAR UltimaData =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1"
+    )
+VAR PenultimaData =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[data_referencia] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] < UltimaData
+    )
+VAR DolarOntem =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[valor] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] = PenultimaData
+    )
+VAR UltimoDolar =
+    CALCULATE (
+        MAX ( BCB_FATO_ECONOMIC[valor] ),
+        BCB_DIM_SERIE[codigo_serie] = "1",
+        BCB_FATO_ECONOMIC[data_referencia] = UltimaData
+    )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( DolarOntem ), 0,
+        DolarOntem > UltimoDolar, 1,
+        DolarOntem < UltimoDolar, 2,
+        0
+    )
+
+-- Maximo do periodo (a medida que pareceu "ultimo valor" no inicio).
+Máximo do período =
+CALCULATE (
+    MAX ( BCB_FATO_ECONOMIC[valor] ),
+    BCB_DIM_SERIE[codigo_serie] = "1"
+)
+
+-- Frase unica para o cartao da capa.
+Capa Dólar =
+"R$ " & FORMAT ( [Último Dólar], "0.0000" )
+    & " em " & FORMAT ( [Data Último Dólar], "dd/mm/yyyy" )

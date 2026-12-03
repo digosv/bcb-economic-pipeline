@@ -30,6 +30,7 @@ def sql():
 
     pasta = Path(__file__).resolve().parent / "sql"
     querys = [
+        pasta / "00_ddl.sql",
         pasta / "dim_serie.sql",
         pasta / "dim_calendario.sql",
         pasta / "fato_economic.sql",
@@ -42,7 +43,7 @@ def sql():
 
 
 if __name__ == '__main__':
-    tabela = montar_tabela('01/01/2015', '31/12/2019')
+    tabela = montar_tabela('01/01/2021', '31/12/2026')
     print(tabela)
     import_data(tabela)
     sql()
